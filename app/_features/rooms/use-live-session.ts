@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import {
   useEffect,
   useRef,
@@ -53,8 +54,6 @@ interface ConnectionOptions {
   sessionRef: RefObject<PlaybackSession | null>;
   setSession: Dispatch<SetStateAction<PlaybackSession | null>>;
   setPosition: (position: number) => void;
-  setError: (message: string) => void;
-  setNotice: (message: string) => void;
   reportError: (error: unknown) => void;
 }
 
@@ -64,8 +63,6 @@ export function useLiveSession({
   sessionRef,
   setSession,
   setPosition,
-  setError,
-  setNotice,
   reportError,
 }: ConnectionOptions) {
   const [room, setRoom] = useState<ListeningRoom | null>(null);
@@ -90,7 +87,7 @@ export function useLiveSession({
           reply: SocketReply<{ room: ListeningRoom; presence: RoomPresence }>,
         ) => {
           if (!reply.success || !reply.data) {
-            setError(reply.message ?? "Couldn't join the live room.");
+            toast.error(reply.message ?? "Couldn't join the live room.");
             return;
           }
           setRoom(reply.data.room);
@@ -107,7 +104,7 @@ export function useLiveSession({
       );
     });
     socket.on("connect_error", (connectError: Error) =>
-      setError(connectError.message),
+      toast.error(connectError.message, { id: "room-connection" }),
     );
     socket.on("music:sync", (sync: MusicSync) => {
       const existing = sessionRef.current;
@@ -175,7 +172,7 @@ export function useLiveSession({
         setPresence(null);
         setRoomPin("");
         setMessages([]);
-        setNotice("The listening room has been closed.");
+        toast.success("The listening room has been closed.");
       });
     }
     return () => {
@@ -189,8 +186,6 @@ export function useLiveSession({
     sessionRef,
     setSession,
     setPosition,
-    setNotice,
-    setError,
   ]);
 
   async function roomPlayback(
@@ -199,7 +194,7 @@ export function useLiveSession({
     seekPosition?: number,
   ) {
     if (!room || !socketRef.current?.connected) {
-      setError("The live room is reconnecting. Please try again in a moment.");
+      toast.error("The live room is reconnecting. Please try again in a moment.");
       return false;
     }
     return new Promise<boolean>((resolve) =>
@@ -216,7 +211,7 @@ export function useLiveSession({
           reply?: SocketReply<{ room: ListeningRoom }>,
         ) => {
           if (timeout || !reply?.success || !reply.data) {
-            setError(reply?.message ?? "Room playback couldn't be updated.");
+            toast.error(reply?.message ?? "Room playback couldn't be updated.");
             resolve(false);
             return;
           }
@@ -236,7 +231,6 @@ export function useLiveSession({
   }
 
   async function createRoom() {
-    setError("");
     try {
       const response = await apiRequest<{
         data: { room: ListeningRoom; password: string };
@@ -245,7 +239,7 @@ export function useLiveSession({
       setPosition(response.data.room.position);
       setRoomPin(response.data.password);
       setMessages([]);
-      setNotice("Your listening room is open. Share the code and PIN.");
+      toast.success("Your listening room is open. Share the code and PIN.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -253,7 +247,7 @@ export function useLiveSession({
 
   async function joinRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
+
     try {
       const response = await apiRequest<{ data: { room: ListeningRoom } }>(
         "/music/rooms/join",
@@ -269,7 +263,7 @@ export function useLiveSession({
       setMessages([]);
       setRoomCode("");
       setRoomPassword("");
-      setNotice("You're in. Your listening room is ready.");
+      toast.success("You're in. Your listening room is ready.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -286,7 +280,7 @@ export function useLiveSession({
       });
       setRoom(response.data.room);
       setRoomPin(response.data.password);
-      setNotice("A new one-time PIN is ready to share.");
+      toast.success("A new one-time PIN is ready to share.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -304,7 +298,7 @@ export function useLiveSession({
       setPresence(null);
       setRoomPin("");
       setMessages([]);
-      setNotice("You left the listening room.");
+      toast.success("You left the listening room.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -319,7 +313,7 @@ export function useLiveSession({
       { roomId: room.id, text },
       (reply: SocketReply<undefined>) => {
         if (!reply.success)
-          setError(reply.message ?? "Your message couldn't be sent.");
+          toast.error(reply.message ?? "Your message couldn't be sent.");
       },
     );
     setRoomMessage("");
@@ -331,7 +325,7 @@ export function useLiveSession({
       await navigator.clipboard.writeText(
         `Room: ${room.code}${roomPin ? ` · PIN: ${roomPin}` : ""}`,
       );
-      setNotice("Invite details copied.");
+      toast.success("Invite details copied.");
     } catch (copyError) {
       reportError(copyError);
     }

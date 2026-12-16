@@ -1,15 +1,14 @@
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { apiRequest, type MusicUser } from "@/app/lib/api";
 import { Icon } from "@/app/_components/icon";
 
 export function AuthScreen({
   onSuccess,
-  message,
   onBack,
   onLogin,
 }: {
   onSuccess: (token: string, user: MusicUser) => Promise<void>;
-  message: string;
   onBack: () => void;
   onLogin: () => void;
 }) {
@@ -17,12 +16,10 @@ export function AuthScreen({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setError("");
     try {
       const result = await apiRequest<{
         token: string;
@@ -37,10 +34,10 @@ export function AuthScreen({
       });
       await onSuccess(result.token, result.data.user);
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
-          : "We couldn't sign you in. Please try again.",
+          : "We couldn't create your account. Please try again.",
       );
     } finally {
       setBusy(false);
@@ -106,11 +103,7 @@ export function AuthScreen({
               />
               <small>8 characters minimum · up to 72 bytes</small>
             </label>
-            {(error || message) && (
-              <p className="form-error" role="alert">
-                {error || message}
-              </p>
-            )}
+
             <button
               className="primary-button auth-submit"
               disabled={busy}

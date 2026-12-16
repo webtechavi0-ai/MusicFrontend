@@ -8,7 +8,7 @@ export interface Track {
   artist?: string;
   album?: string;
   duration?: number;
-  image?: string;
+  image?: string | (string | { url?: string; link?: string })[];
   coverArt?: string;
   url?: string;
   streamUrl?: string;
@@ -133,7 +133,21 @@ export async function apiRequest<T>(
   return payload as T;
 }
 
-export function playableTrack(track: Track): Track {
+export function artworkUrls(...tracks: Track[]): string[] {
+  const urls = new Set<string>();
+  for (const track of tracks) {
+    const images = Array.isArray(track.image) ? track.image : [track.image];
+    for (const candidate of [track.coverArt, ...images]) {
+      const value = typeof candidate === "string" ? candidate : candidate?.url || candidate?.link;
+      const url = value?.trim();
+      if (url) urls.add(url);
+    }
+  }
+  return [...urls];
+}
+
+export function playableTrack(track: Track, ...otherVersions: Track[]): Track {
+  const [coverArt, ...alternates] = artworkUrls(track, ...otherVersions);
   // Older JioSaavn detail responses carry a website permalink in url.
   const isSourcePage =
     track.url === track.sourceUrl ||
@@ -150,7 +164,8 @@ export function playableTrack(track: Track): Track {
     album: track.album ?? "",
     duration: Number(track.duration) || 0,
     url,
-    coverArt: track.coverArt || track.image || "",
+    coverArt: coverArt || "",
+    ...(alternates.length > 0 && { image: alternates }),
   };
 }
 

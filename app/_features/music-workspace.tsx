@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useLiveSession } from "./rooms/use-live-session";
 import { PlaylistsView } from "./library/playlists-view";
@@ -43,6 +44,7 @@ export function MusicWorkspace() {
   const [volume, setVolume] = useState(72);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchRequest = useRef(0);
+  const liveSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [token, setToken] = useState("");
   const [user, setUser] = useState<MusicUser | null>(null);
   const [booting, setBooting] = useState(true);
@@ -67,8 +69,6 @@ export function MusicWorkspace() {
   const [query, setQuery] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [position, setPosition] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -98,8 +98,6 @@ export function MusicWorkspace() {
     sessionRef,
     setSession,
     setPosition,
-    setError,
-    setNotice,
     reportError,
   });
   const { room, roomPlayback } = live;
@@ -167,8 +165,55 @@ export function MusicWorkspace() {
           ? recData.reason.message
           : "Recommendations couldn't be loaded.",
       );
-    if (failures.length) setError(failures[0]);
+    if (failures.length) toast.error(failures[0]);
   }, []);
+
+  const performLiveSearch = useCallback(async (value: string) => {
+    const request = ++searchRequest.current;
+    setView("search");
+    setQuery(value);
+    setResults([]);
+    setBusy(true);
+
+    try {
+      const songs = await searchProviderTracks(value, token);
+      if (request === searchRequest.current) setResults(songs);
+    } catch (requestError) {
+      if (request !== searchRequest.current) return;
+      if (requestError instanceof TypeError)
+        toast.error("Couldn’t reach the music catalog.");
+      else
+        toast.error(
+          requestError instanceof Error
+            ? requestError.message
+            : "Something went wrong. Please try again.",
+        );
+    } finally {
+      if (request === searchRequest.current) setBusy(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    const value = searchInput.trim();
+    if (value.length < 3) {
+      searchRequest.current++;
+      setQuery("");
+      setResults([]);
+      setBusy(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      liveSearchTimer.current = null;
+      void performLiveSearch(value);
+    }, 300);
+    liveSearchTimer.current = timer;
+
+    return () => {
+      clearTimeout(timer);
+      if (liveSearchTimer.current === timer) liveSearchTimer.current = null;
+    };
+  }, [searchInput, performLiveSearch]);
 
   useEffect(() => {
     if (booting) return;
@@ -215,7 +260,7 @@ export function MusicWorkspace() {
         ) {
           window.localStorage.removeItem("twinsoul-token");
         }
-        setError(
+        toast.error(
           restoreError instanceof Error
             ? restoreError.message
             : "Your music workspace couldn't be loaded.",
@@ -233,12 +278,6 @@ export function MusicWorkspace() {
   useEffect(() => {
     sessionRef.current = session;
   }, [session]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(""), 3800);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -264,7 +303,7 @@ export function MusicWorkspace() {
       });
       if (isPlaying) {
         void audio.play().catch(() => {
-          setError("Playback couldn't start. Try pressing play again.");
+          toast.error("Playback couldn't start. Try pressing play again.");
         });
       }
       return () =>
@@ -272,7 +311,7 @@ export function MusicWorkspace() {
     }
     if (isPlaying) {
       void audio.play().catch(() => {
-        setError("Playback couldn't start. Try pressing play again.");
+        toast.error("Playback couldn't start. Try pressing play again.");
       });
     } else {
       audio.pause();
@@ -292,11 +331,12 @@ export function MusicWorkspace() {
     setAuthMode(null);
     setToken(newToken);
     setUser(newUser);
-    setError("");
+    toast.success("You’re signed in.");
+
     try {
       await loadWorkspace(newToken);
     } catch (loadError) {
-      setError(
+      toast.error(
         loadError instanceof Error
           ? loadError.message
           : "Music data couldn't be loaded.",
@@ -305,12 +345,11 @@ export function MusicWorkspace() {
   }
 
   function reportError(requestError: unknown) {
-    setError(
+    toast.error(
       requestError instanceof Error
         ? requestError.message
         : "Something went wrong. Please try again.",
     );
-    setNotice("");
   }
 
   async function searchCatalog(
@@ -318,9 +357,13 @@ export function MusicWorkspace() {
     searchTerm = searchInput,
   ) {
     event?.preventDefault();
+    if (liveSearchTimer.current) {
+      clearTimeout(liveSearchTimer.current);
+      liveSearchTimer.current = null;
+    }
     const value = searchTerm.trim();
     if (!value) {
-      setError("Enter a song, artist, or mood to search.");
+      toast.error("Enter a song, artist, or mood to search.");
       return;
     }
     const request = ++searchRequest.current;
@@ -328,14 +371,14 @@ export function MusicWorkspace() {
     setQuery(value);
     setResults([]);
     setBusy(true);
-    setError("");
+
     try {
       const songs = await searchProviderTracks(value, token);
       if (request === searchRequest.current) setResults(songs);
     } catch (requestError) {
       if (request !== searchRequest.current) return;
       if (requestError instanceof TypeError)
-        setError("Couldn’t reach the music catalog.");
+        toast.error("Couldn’t reach the music catalog.");
       else reportError(requestError);
     } finally {
       if (request === searchRequest.current) setBusy(false);
@@ -358,7 +401,7 @@ export function MusicWorkspace() {
 
   async function playTrack(track: Track) {
     setBusy(true);
-    setError("");
+
     try {
       const readyTrack = await resolveTrack(track, token);
       if (!token) {
@@ -383,7 +426,7 @@ export function MusicWorkspace() {
   }
 
   async function queueTrack(track: Track) {
-    setError("");
+
     try {
       const readyTrack = await resolveTrack(track, token);
       if (!token) {
@@ -395,7 +438,7 @@ export function MusicWorkspace() {
           ...existing,
           queue: [...(existing?.queue ?? []), readyTrack],
         }));
-        setNotice(`Added “${track.title}” to your queue.`);
+        toast.success(`Added “${track.title}” to your queue.`);
         return;
       }
       const response = await apiRequest<{ data: { queue: Track[] } }>(
@@ -406,7 +449,7 @@ export function MusicWorkspace() {
       setSession((existing) =>
         existing ? { ...existing, queue: response.data.queue } : existing,
       );
-      setNotice(`Added “${track.title}” to your queue.`);
+      toast.success(`Added “${track.title}” to your queue.`);
     } catch (requestError) {
       reportError(requestError);
     }
@@ -414,12 +457,12 @@ export function MusicWorkspace() {
 
   async function toggleLike(track: Track) {
     if (!token) {
-      setError("Sign in to save songs to your library.");
+      toast.error("Sign in to save songs to your library.");
       setAuthMode("login");
       return;
     }
     if (!track.id) {
-      setError("This song is missing its catalog ID and can't be saved.");
+      toast.error("This song is missing its catalog ID and can't be saved.");
       return;
     }
     const isLiked = liked.some((item) => item.id === track.id);
@@ -431,7 +474,7 @@ export function MusicWorkspace() {
           { method: "DELETE" },
         );
         setLiked((existing) => existing.filter((item) => item.id !== track.id));
-        setNotice("Removed from your liked songs.");
+        toast.success("Removed from your liked songs.");
       } else {
         const readyTrack = await resolveTrack(track, token);
         await apiRequest("/music/liked", token, {
@@ -442,7 +485,7 @@ export function MusicWorkspace() {
           readyTrack,
           ...existing.filter((item) => item.id !== readyTrack.id),
         ]);
-        setNotice("Saved to your liked songs.");
+        toast.success("Saved to your liked songs.");
       }
     } catch (requestError) {
       reportError(requestError);
@@ -464,7 +507,7 @@ export function MusicWorkspace() {
             : item,
         ),
       );
-      setNotice(`Added to ${response.data.playlist.name}.`);
+      toast.success(`Added to ${response.data.playlist.name}.`);
     } catch (requestError) {
       reportError(requestError);
     }
@@ -485,7 +528,7 @@ export function MusicWorkspace() {
       setShowPlaylistForm(false);
       setPlaylistName("");
       setView("playlists");
-      setNotice("Your playlist is ready.");
+      toast.success("Your playlist is ready.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -504,7 +547,7 @@ export function MusicWorkspace() {
         existing.filter((item) => item._id !== playlist._id),
       );
       setSelectedId(null);
-      setNotice("Playlist deleted.");
+      toast.success("Playlist deleted.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -611,7 +654,7 @@ export function MusicWorkspace() {
       return;
     }
     if (!currentTrack.url) {
-      setError("This track has no playable stream. Choose another song.");
+      toast.error("This track has no playable stream. Choose another song.");
       return;
     }
     try {
@@ -664,7 +707,7 @@ export function MusicWorkspace() {
       setSession((existing) =>
         existing ? { ...existing, queue: response.data.queue } : existing,
       );
-      setNotice("Queue cleared.");
+      toast.success("Queue cleared.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -696,7 +739,7 @@ export function MusicWorkspace() {
             }
           : existing,
       );
-      setNotice(
+      toast.success(
         response.data.deletedCount
           ? "Listening history cleared."
           : "No matching listening history was found.",
@@ -708,13 +751,13 @@ export function MusicWorkspace() {
 
   async function loadLyrics(track: Track | null) {
     if (!token) {
-      setError("Sign in to view lyrics.");
+      toast.error("Sign in to view lyrics.");
       setAuthMode("login");
       return;
     }
     const id = track?.id;
     if (!id) {
-      setError("Lyrics aren't available for this track.");
+      toast.error("Lyrics aren't available for this track.");
       return;
     }
     setLyrics({ trackId: id, text: "", copyright: "", state: "loading" });
@@ -765,7 +808,7 @@ export function MusicWorkspace() {
           item._id === playlist._id ? response.data.playlist : item,
         ),
       );
-      setNotice("Playlist renamed.");
+      toast.success("Playlist renamed.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -786,7 +829,7 @@ export function MusicWorkspace() {
           item._id === playlist._id ? response.data.playlist : item,
         ),
       );
-      setNotice("Removed from playlist.");
+      toast.success("Removed from playlist.");
     } catch (requestError) {
       reportError(requestError);
     }
@@ -835,34 +878,28 @@ export function MusicWorkspace() {
   if (authMode === "signup" && !user)
     return (
       <AuthScreen
-        message={error}
         onSuccess={onAuthenticated}
-        onLogin={() => {
-          setError("");
-          setAuthMode("login");
-        }}
+        onLogin={() => setAuthMode("login")}
         onBack={() => {
           setView("home");
           setAuthMode(null);
-          setError("");
         }}
       />
     );
 
   function navigate(next: View) {
     setQueueOpen(false);
-    setNotice("");
+
     if (!token && ["playlists", "rooms", "library"].includes(next)) {
-      setError("Sign in to open your private music space.");
+      toast.error("Sign in to open your private music space.");
       setAuthMode("login");
       return;
     }
-    setError("");
+
     setView(next);
   }
   function regionalSearch(scene: string) {
     setSearchInput(scene);
-    void searchCatalog(undefined, scene);
   }
 
   function renderTracks(tracks: Track[], onRemove?: (index: number) => void) {
@@ -982,19 +1019,13 @@ export function MusicWorkspace() {
             <div className="auth-actions">
               <button
                 className="text-button"
-                onClick={() => {
-                  setError("");
-                  setAuthMode("signup");
-                }}
+                onClick={() => setAuthMode("signup")}
               >
                 Sign up
               </button>
               <button
                 className="account-button"
-                onClick={() => {
-                  setError("");
-                  setAuthMode("login");
-                }}
+                onClick={() => setAuthMode("login")}
               >
                 Sign in <Icon name="arrow" size={15} />
               </button>
@@ -1003,25 +1034,6 @@ export function MusicWorkspace() {
         </header>
 
         <div className="content-scroll">
-          {(error || notice) && (
-            <div
-              className={`toast ${error ? "toast-error" : "toast-success"}`}
-              role={error ? "alert" : "status"}
-            >
-              <span>{error || notice}</span>
-              <button
-                aria-label="Dismiss message"
-                className="icon-button"
-                onClick={() => {
-                  setError("");
-                  setNotice("");
-                }}
-              >
-                <Icon name="close" size={17} />
-              </button>
-            </div>
-          )}
-
           {view === "home" && (
             <Discover
               currentId={currentTrack?.id}
@@ -1081,7 +1093,6 @@ export function MusicWorkspace() {
                         onClick={() => {
                           const term = `${item.title} ${item.artist}`;
                           setSearchInput(term);
-                          void searchCatalog(undefined, term);
                         }}
                       >
                         {item.title} · {item.artist}
@@ -1278,22 +1289,15 @@ export function MusicWorkspace() {
       />
       {authMode === "login" && !user && (
         <LoginModal
-          message={error}
-          onClose={() => {
-            setAuthMode(null);
-            setError("");
-          }}
-          onSignup={() => {
-            setError("");
-            setAuthMode("signup");
-          }}
+          onClose={() => setAuthMode(null)}
+          onSignup={() => setAuthMode("signup")}
           onSuccess={onAuthenticated}
         />
       )}
       <audio
         ref={audioRef}
         onError={() =>
-          setError(
+          toast.error(
             "This audio could not be loaded. Choose another track or retry playback.",
           )
         }

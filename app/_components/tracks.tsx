@@ -1,5 +1,35 @@
-import { formatTime, type Track, type Playlist } from "@/app/lib/api";
+import { useState } from "react";
+import { artworkUrls, formatTime, type Track, type Playlist } from "@/app/lib/api";
 import { Icon } from "@/app/_components/icon";
+
+const fallbackCovers = ["vinyl", "cassette", "synth", "microphone"];
+
+function fallbackCover(track: Track) {
+  const identity = track.id || [track.title, track.artist, track.album].join("|");
+  let hash = 0;
+  for (const character of identity) {
+    hash = (Math.imul(hash, 31) + character.charCodeAt(0)) >>> 0;
+  }
+  return `/covers/${fallbackCovers[hash % fallbackCovers.length]}.webp`;
+}
+
+function CoverImage({ sources }: { sources: string[] }) {
+  const [index, setIndex] = useState(0);
+  const source = sources[index];
+  if (!source) return <Icon name="music" size={25} />;
+
+  return (
+    // Provider images come from multiple catalog hosts.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={source}
+      src={source}
+      alt=""
+      loading="lazy"
+      onError={() => setIndex(index + 1)}
+    />
+  );
+}
 
 export function Cover({
   track,
@@ -8,16 +38,10 @@ export function Cover({
   track?: Track | null;
   className?: string;
 }) {
-  const image = track?.coverArt || track?.image;
+  const sources = track ? [...artworkUrls(track), fallbackCover(track)] : [];
   return (
     <div className={`cover ${className}`}>
-      {image ? (
-        // Catalog artwork comes from multiple provider hosts.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" loading="lazy" />
-      ) : (
-        <Icon name="music" size={25} />
-      )}
+      <CoverImage key={JSON.stringify(sources)} sources={sources} />
     </div>
   );
 }

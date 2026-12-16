@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { apiRequest, type MusicUser } from "@/app/lib/api";
 import { Icon } from "@/app/_components/icon";
@@ -6,17 +7,14 @@ export function LoginModal({
   onSuccess,
   onClose,
   onSignup,
-  message,
 }: {
   onSuccess: (token: string, user: MusicUser) => Promise<void>;
   onClose: () => void;
   onSignup: () => void;
-  message: string;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -31,7 +29,6 @@ export function LoginModal({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
-    setError("");
     try {
       const result = await apiRequest<{
         token: string;
@@ -42,7 +39,7 @@ export function LoginModal({
       });
       await onSuccess(result.token, result.data.user);
     } catch (requestError) {
-      setError(
+      toast.error(
         requestError instanceof Error
           ? requestError.message
           : "We couldn't sign you in. Please try again.",
@@ -102,11 +99,7 @@ export function LoginModal({
               value={password}
             />
           </label>
-          {(error || message) && (
-            <p className="form-error" role="alert">
-              {error || message}
-            </p>
-          )}
+
           <button
             className="primary-button auth-submit"
             disabled={busy}

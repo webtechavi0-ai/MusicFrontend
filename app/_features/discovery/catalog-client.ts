@@ -35,7 +35,7 @@ export async function resolveTrack(
       `${catalogPath(token)}/${encodeURIComponent(track.id)}`,
       token,
     );
-    playable = playableTrack(details.data.song);
+    playable = playableTrack(details.data.song, track);
   }
   if (!playable.url)
     throw new Error("A playable stream is unavailable for this track.");
