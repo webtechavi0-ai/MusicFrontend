@@ -309,21 +309,33 @@ export function MusicWorkspace() {
         once: true,
       });
       if (isPlaying) {
-        void audio.play().catch(() => {
-          toast.error("Playback couldn't start. Try pressing play again.");
-        });
+        void audio.play().catch(handlePlaybackFailure);
       }
       return () =>
         audio.removeEventListener("loadedmetadata", resumeAtPosition);
     }
     if (isPlaying) {
-      void audio.play().catch(() => {
-        toast.error("Playback couldn't start. Try pressing play again.");
-      });
+      void audio.play().catch(handlePlaybackFailure);
     } else {
       audio.pause();
     }
   }, [currentTrack?.url, isPlaying, booting, authMode]);
+
+  // Keep the play/pause button truthful: when the audio element can't play
+  // (autoplay blocked, stream error), flip the state back to paused instead of
+  // leaving the UI on "playing" while it is silent.
+  function handlePlaybackFailure(error?: unknown, quiet = false) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
+    if (!quiet) toast.error("Playback couldn't start. Try pressing play again.");
+    if (room || !sessionRef.current?.isPlaying) return;
+    setSession((existing) => existing && { ...existing, isPlaying: false });
+    if (token)
+      void apiRequest<{ data: { session: PlaybackSession } }>(
+        "/music/session/playback",
+        token,
+        { method: "POST", body: { action: "pause" } },
+      ).catch(() => undefined);
+  }
 
   function applySession(nextSession: PlaybackSession) {
     sessionRef.current = nextSession;
@@ -1303,11 +1315,12 @@ export function MusicWorkspace() {
       )}
       <audio
         ref={audioRef}
-        onError={() =>
+        onError={() => {
           toast.error(
             "This audio could not be loaded. Choose another track or retry playback.",
-          )
-        }
+          );
+          if (!room && sessionRef.current?.isPlaying) handlePlaybackFailure(undefined, true);
+        }}
         onEnded={() => void playNext()}
         onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
       />

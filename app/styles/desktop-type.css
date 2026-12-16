@@ -1,0 +1,110 @@
+/* Desktop typography: larger, crisper text. Mobile/tablet keep the original sizes. */
+@media (min-width: 1024px) {
+  html { text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; }
+  body { font-size: 16px; line-height: 1.5; letter-spacing: .005em; font-feature-settings: "kern", "liga", "calt"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  .auth-brand { font-size: 24.6px; }
+  .sidebar-caption, .section-kicker { font-size: 13px; }
+  .top-search input, .large-search input { font-size: 14px; }
+  .top-search button { font-size: 12px; }
+  .page-heading p { font-size: 14px; }
+  .primary-button { font-size: 13px; }
+  .text-button { font-size: 13px; }
+  .song-number { font-size: 13px; }
+  .song-title { font-size: 13px; }
+  .song-subtitle { font-size: 13px; }
+  .song-album { font-size: 13px; }
+  .song-duration { font-size: 12px; }
+  .playlist-select { font-size: 13px; }
+  .text-button.small { font-size: 12px; }
+  .queue-item strong { font-size: 13px; }
+  .queue-item span { font-size: 12px; }
+  .large-search input { font-size: 14px; }
+  .results-caption { font-size: 12px; }
+  .search-hint strong { font-size: 16px; }
+  .search-hint p { font-size: 13px; }
+  .library-summary strong { font-size: 16.8px; }
+  .library-summary span { font-size: 12px; }
+  .create-playlist-form label { font-size: 13px; }
+  .create-playlist-form input, .room-join-card input { font-size: 13px; }
+  .playlist-card-art > span { font-size: 23.5px; }
+  .playlist-card > strong { font-size: 13px; }
+  .playlist-card > span:last-child { font-size: 12px; }
+  .playlist-detail-heading h2 { font-size: 25.8px; }
+  .playlist-detail-heading p { font-size: 13px; }
+  .subtle-button { font-size: 12px; }
+  .playlist-empty { font-size: 13px; }
+  .empty-state h3 { font-size: 20.2px; }
+  .empty-state p { font-size: 13px; }
+  .room-create-card h2, .room-join-card h2 { font-size: 26.2px; }
+  .room-create-card p, .room-join-card p { font-size: 13px; }
+  .room-create-card small { font-size: 12px; }
+  .room-join-card label { font-size: 12px; }
+  .outline-button { font-size: 13px; }
+  .room-status { font-size: 12px; }
+  .active-room-code { font-size: 32.6px; }
+  .active-room-banner > p { font-size: 13px; }
+  .room-invite small { font-size: 11px; }
+  .room-invite strong { font-size: 15px; }
+  .room-track-display strong { font-size: 13px; }
+  .room-track-display span { font-size: 12px; }
+  .room-member { font-size: 12px; }
+  .room-member small { font-size: 10px; }
+  .room-chat-head h3 { font-size: 17.9px; }
+  .chat-sender { font-size: 11px; }
+  .chat-message p { font-size: 13px; }
+  .chat-message small { font-size: 11px; }
+  .chat-empty > span { font-size: 24.6px; }
+  .chat-empty strong { font-size: 17.9px; }
+  .chat-empty p { font-size: 12px; }
+  .room-chat-form input { font-size: 13px; }
+  .auth-brand { font-size: 23.5px; }
+  .eyebrow { font-size: 12px; }
+  .auth-copy > p { font-size: 14px; }
+  .art-note-one { font-size: 29.4px; }
+  .art-note-two { font-size: 35.7px; }
+  .art-caption span { font-size: 10px; }
+  .art-caption strong { font-size: 15px; }
+  .auth-card-heading h2 { font-size: 30.5px; }
+  .auth-card-heading p { font-size: 13px; }
+  .auth-tabs button { font-size: 13px; }
+  .auth-form label { font-size: 12px; }
+  .auth-form input { font-size: 13px; }
+  .auth-form label small { font-size: 11px; }
+  .form-error { font-size: 13px; }
+  .auth-footnote { font-size: 12px; }
+  .auth-footer { font-size: 11px; }
+  .auth-footer span:last-child { font-size: 13px; }
+  .loading-screen { font-size: 16px; }
+  .auth-switch { font-size: 13px; }
+  .lyrics-panel pre { font-size: 14px; }
+  .chip { font-size: 13px; }
+  .auth-brand-link { font-size: 23.5px; }
+  .auth-layout-single .auth-card-heading h2 { font-size: 35.7px; }
+  .auth-layout-single .auth-card-heading p { font-size: 14px; }
+  .auth-layout-single .auth-form label { font-size: 13px; }
+  .auth-layout-single .auth-form input { font-size: 15px; }
+  .auth-layout-single .auth-form label small { font-size: 13px; }
+  .auth-layout-single .auth-submit { font-size: 15px; }
+  .auth-layout-single .auth-switch { font-size: 14px; }
+  .auth-layout-single .auth-footnote { font-size: 13px; }
+  .wordmark { font-size: 29.4px; }
+  .nav-item { font-size: 15px; }
+  .scene-links button { font-size: 14px; }
+  .room-promo strong { font-size: 15px; }
+  .room-promo small { font-size: 13px; }
+  .location { font-size: 17.9px; }
+  .top-search input { font-size: 14px; }
+  .account-button { font-size: 14px; }
+  .spotlight-label { font-size: 12px; }
+  .spotlight-content p { font-size: 15px; }
+  .listen-button { font-size: 14px; }
+  .micro-label { font-size: 11px; }
+  .pick-filters button { font-size: 13px; }
+  .record-caption strong { font-size: 16px; }
+  .record-caption small,.catalog-pick small { font-size: 13px; }
+  .discovery-scenes > div > button { font-size: 14px; }
+  .queue-panel p { font-size: 15px; }
+  .transport-track strong { font-size: 15px; }
+  .transport-track small { font-size: 13px; }
+  .transport-progress span { font-size: 13px; }
+}

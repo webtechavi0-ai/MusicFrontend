@@ -26,13 +26,13 @@ export function SearchView({
 }: Props) {
   return (
     <section className="page-section">
-      <div className="page-heading">
+      {/* <div className="page-heading">
         <span className="section-kicker">FOLLOW THE FEELING</span>
         <h1>
           Find your sound<span className="heading-dot">.</span>
         </h1>
         <p>Search the catalog by song, artist or genre.</p>
-      </div>
+      </div> */}
       <form
         className="large-search"
         onSubmit={(event) => void searchCatalog(event)}
@@ -68,20 +68,7 @@ export function SearchView({
           action="Clear search"
           onAction={onClear}
         />
-      ) : !query ? (
-        <div className="search-hint">
-          <span className="hint-icon">
-            <Icon name="sparkles" size={20} />
-          </span>
-          <div>
-            <strong>Start with a feeling.</strong>
-            <p>
-              Try an artist, a song title, or a few words that describe your
-              mood.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      ) : !query && null}
     </section>
   );
 }
