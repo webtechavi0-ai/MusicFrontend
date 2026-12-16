@@ -197,10 +197,17 @@ export function MusicWorkspace() {
     const value = searchInput.trim();
     if (value.length < 3) {
       searchRequest.current++;
-      setQuery("");
-      setResults([]);
-      setBusy(false);
-      return;
+      const timer = setTimeout(() => {
+        liveSearchTimer.current = null;
+        setQuery("");
+        setResults([]);
+        setBusy(false);
+      }, 0);
+      liveSearchTimer.current = timer;
+      return () => {
+        clearTimeout(timer);
+        if (liveSearchTimer.current === timer) liveSearchTimer.current = null;
+      };
     }
 
     const timer = setTimeout(() => {
