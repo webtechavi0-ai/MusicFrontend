@@ -75,8 +75,9 @@ export function useLiveSession({
   const socketRef = useRef<Socket | null>(null);
   const roomId = room?.id;
   useEffect(() => {
-    if (!token) return;
-    const socket = io(API_BASE_URL || undefined, { auth: { token }, autoConnect: true });
+    // Realtime is disabled when no backend socket URL is configured (e.g. Vercel).
+    if (!token || !API_BASE_URL) return;
+    const socket = io(API_BASE_URL, { auth: { token }, autoConnect: true });
     socketRef.current = socket;
     socket.on("connect", () => {
       if (!roomId) return;
