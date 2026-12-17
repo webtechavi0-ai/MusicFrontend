@@ -16,14 +16,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  async rewrites() {
-    const backend = (
-      process.env.API_URL ??
-      process.env.NEXT_PUBLIC_API_URL ??
-      "https://test-jenkins-astrosutra.info"
-    ).replace(/\/$/, "");
-    return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
-  },
 };
 
 export default nextConfig;
