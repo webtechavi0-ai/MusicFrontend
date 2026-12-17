@@ -1,3 +1,4 @@
+// Socket.io connects directly to the backend (rewrites cannot proxy websockets).
 export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? ""
 ).replace(/\/$/, "");
@@ -89,7 +90,7 @@ export async function apiRequest<T>(
   token?: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}/api${path}`, {
+  const response = await fetch(`/api${path}`, {
     method: options.method ?? "GET",
     headers: {
       Accept: "application/json",
